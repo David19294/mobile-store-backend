@@ -1,0 +1,263 @@
+
+openapi: 3.0.3
+
+info:
+  title: API Tienda de Moviles
+  description: API para consultar productos de una tienda de moviles.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+
+tags:
+  - name: Products
+    description: Operaciones sobre productos
+  - name: Checkout
+    description: Operaciones de checkout
+
+paths:
+  /products:
+    get:
+      tags:
+        - Products
+      summary: Obtener todos los productos
+      operationId: getProducts
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Buscar productos por marca o nombre
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 500
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+            maximum: 2147483647
+      responses:
+        '200':
+          description: Lista de productos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductEntity'
+              example:
+                - id: "1"
+                  brand: Apple
+                  name: iPhone 12
+                  basePrice: 909
+                  imageUrl: https://example.com/iphone12.jpg
+                - id: "2"
+                  brand: Samsung
+                  name: Galaxy S24
+                  basePrice: 899
+                  imageUrl: https://example.com/galaxy-s24.jpg
+                - id: "3"
+                  brand: Xiaomi
+                  name: Redmi Note 13
+                  basePrice: 249
+                  imageUrl: https://example.com/redmi-note-13.jpg
+        '401':
+          description: Clave API no valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntity'
+
+  /products/{id}:
+    get:
+      tags:
+        - Products
+      summary: Obtener un producto por su identificador
+      operationId: getProductById
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Identificador del producto
+      responses:
+        '200':
+          description: Producto encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductEntity'
+        '401':
+          description: Clave API no valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntity'
+        '404':
+          description: Producto no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntity'
+
+  /checkout:
+    post:
+      tags:
+        - Checkout
+      summary: Crear un checkout
+      operationId: createCheckout
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+      responses:
+        '201':
+          description: Checkout creado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutResponse'
+        '400':
+          description: Solicitud no valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntity'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+
+  schemas:
+    ErrorEntity:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+
+    ProductEntity:
+      type: object
+      properties:
+        id:
+          type: string
+        brand:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        basePrice:
+          type: number
+        rating:
+          type: number
+        specs:
+          type: object
+          properties:
+            screen:
+              type: string
+            resolution:
+              type: string
+            processor:
+              type: string
+            mainCamera:
+              type: string
+            selfieCamera:
+              type: string
+            battery:
+              type: string
+            os:
+              type: string
+            screenRefreshRate:
+              type: string
+        colorOptions:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              hexCode:
+                type: string
+              imageUrl:
+                type: string
+        storageOptions:
+          type: array
+          items:
+            type: object
+            required:
+              - capacity
+              - price
+            properties:
+              capacity:
+                type: string
+              price:
+                type: number
+                minimum: 0
+        similarProducts:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              brand:
+                type: string
+              name:
+                type: string
+              basePrice:
+                type: number
+              imageUrl:
+                type: string
+
+    CheckoutRequest:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required:
+              - id
+              - colorName
+              - storageCapacity
+            properties:
+              id:
+                type: string
+              colorName:
+                type: string
+              storageCapacity:
+                type: string
+
+    CheckoutResponse:
+      type: object
+      required:
+        - checkoutId
+      properties:
+        checkoutId:
+          type: string
